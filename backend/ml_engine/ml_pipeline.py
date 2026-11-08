@@ -15,7 +15,7 @@ PER_CLASS_SAMPLE = 5_000  # max flows per attack type, so rare attacks are kept
 def load_balanced_sample() -> pd.DataFrame:
     """Read the full CSV and sample up to PER_CLASS_SAMPLE rows per attack type."""
     df = pd.read_csv(CSV_PATH, low_memory=False)
-    df.columns = df.columns.str.strip()
+    df["source_row"] = range(len(df))
 
     pieces = []
     for label, group in df.groupby("Attack Type"):
@@ -29,6 +29,7 @@ def load_balanced_sample() -> pd.DataFrame:
     features = features.astype(float)
 
     out = features.copy()
+    out["source_row"] = sample["source_row"].values
     out["label"] = sample["Attack Type"].astype(str).str.strip()
     out["category"] = out["label"].map(lambda x: classify_label(x)[0])
     out["severity"] = out["label"].map(lambda x: classify_label(x)[1])
@@ -44,7 +45,7 @@ def train_and_detect():
     print("\nFlows per category in the sample:")
     print(df["category"].value_counts())
 
-    feature_cols = [c for c in df.columns if c not in ("label", "category", "severity")]
+    feature_cols = [c for c in df.columns if c not in ("label", "category", "severity", "predicted_label", "source_row")]
     X = df[feature_cols]
     y = df["label"]
 
