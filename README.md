@@ -33,4 +33,24 @@ Dataset: `ericanacletoribeiro/cicids2017-cleaned-and-preprocessed` on Kaggle. Pl
 - **Balanced sampling.** Rare attack types are capped at 5,000 flows, so accuracy on the full, unbalanced traffic will differ.
 - **Isolation Forest is a secondary signal.** It flags about 10% of flows, and not all flags match real attacks.
 - **No IP addresses.** The cleaned dataset has no source or destination IPs, so the system cannot trace which hosts were involved.
+## Architecture
 
+Evidence flows through five stages, each in its own module:
+
+    CIC-IDS2017 CSV (Kaggle)
+       → parse & label        (backend/data_pipeline)
+       → classify & detect    (backend/ml_engine)
+       → hash & chain         (backend/blockchain)
+       → timeline & verify    (backend/timeline, backend/blockchain)
+       → API                  (api.py)
+
+## How tamper detection works
+
+Each analyzed flow is turned into a canonical JSON string with sorted keys, then hashed with SHA-256. Flows are grouped into blocks of 1,000. Each block stores the list of its record hashes, the hash of the previous block, and its own hash. The first block links to a fixed genesis hash.
+
+If any record changes, its hash changes, and the block that holds it no longer matches. If a block is edited, its hash no longer matches, and the next block's stored link breaks. The verifier reports both cases: a broken block hash or chain link, and the exact row numbers whose hashes differ from the sealed values.
+
+## Why these models
+
+- **Random Forest** classifies each flow into an attack category. It handles mixed numeric features well and gives per-class results we can report.
+- **Isolation Forest** is unsupervised, so it can flag unusual flows without labels. We use it only as a secondary signal because it is not a reliable attack detector on this data.
