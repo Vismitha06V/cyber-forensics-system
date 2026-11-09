@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cyber Forensics Evidence Integrity</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0f1115; color: #e6e6e6; margin: 0; padding: 24px; }
+  h1 { margin-top: 0; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; }
+  .card { background: #1b1e25; border-left: 4px solid #667eea; padding: 14px 18px; border-radius: 6px; min-width: 150px; }
+  .card.bad { border-left-color: #ff6b6b; }
+  .card h2 { margin: 0; font-size: 26px; }
+  .card p { margin: 4px 0 0; color: #9aa0ad; font-size: 13px; }
+  button { background: #667eea; color: white; border: none; padding: 10px 16px; border-radius: 4px; cursor: pointer; margin-right: 8px; }
+  button:hover { background: #5563d6; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #2a2e38; }
+  th { color: #9aa0ad; }
+  .anomaly { color: #ff6b6b; font-weight: 600; }
+  .verify-box { background: #1b1e25; padding: 16px; border-radius: 6px; margin-top: 20px; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<h1>Cyber Forensics Evidence Integrity System</h1>
+<p>Analyzed CIC-IDS2017 network flows, sealed in a SHA-256 hash chain.</p>
+
+<div>
+  <button onclick="loadTimeline()">Load timeline</button>
+  <button onclick="verifyOriginal()">Verify original evidence</button>
+  <button onclick="verifyTampered()">Verify tampered evidence</button>
+</div>
+
+<div class="cards" id="cards"></div>
+<div class="verify-box" id="verify" style="display:none"></div>
+<table id="events" style="display:none">
+  <thead>
+    <tr><th>#</th><th>Timestamp</th><th>Real label</th><th>Predicted</th><th>Category</th><th>Severity</th><th>Anomaly</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+const API = "http://127.0.0.1:8000";
+
+function card(value, label, cls = "") {
+  return `<div class="card ${cls}"><h2>${value}</h2><p>${label}</p></div>`;
+}
+
+async function loadTimeline() {
+  const res = await fetch(`${API}/timeline?limit=100`);
+  const data = await res.json();
+  const s = data.summary;
+  document.getElementById("cards").innerHTML =
+    card(s.total, "Flows analyzed") +
+    card(s.anomalies, "Flagged anomalies", "bad") +
+    Object.entries(s.by_category).map(([k, v]) => card(v, k)).join("");
+
+  const tbody = document.querySelector("#events tbody");
+  tbody.innerHTML = data.events.map((e, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${e.timestamp}</td>
+      <td>${e.label}</td>
+      <td>${e.predicted_label}</td>
+      <td>${e.category}</td>
+      <td>${e.severity}</td>
+      <td class="${e.is_anomaly ? 'anomaly' : ''}">${e.is_anomaly ? 'YES' : ''}</td>
+    </tr>`).join("");
+  document.getElementById("events").style.display = "table";
+}
+
+async function showVerify(path) {
+  const url = path ? `${API}/verify?path=${encodeURIComponent(path)}` : `${API}/verify`;
+  const res = await fetch(url);
+  const data = await res.json();
+  const box = document.getElementById("verify");
+  box.style.display = "block";
+  box.textContent = JSON.stringify(data, null, 2);
+  box.style.borderLeft = data.altered_count === 0 ? "4px solid #4caf50" : "4px solid #ff6b6b";
+}
+
+function verifyOriginal() { showVerify(null); }
+function verifyTampered() { showVerify("data/models/tampered_evidence.csv"); }
+</script>
+</body>
+</html>

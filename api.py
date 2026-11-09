@@ -6,6 +6,14 @@ from backend.timeline.timeline_builder import build_timeline, summary
 CSV_PATH = "data/models/analyzed_evidence.csv"
 
 app = FastAPI(title="Cyber Forensics Evidence Integrity System")
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Seal the evidence once at startup so every request checks against the same chain
 chain = seal_evidence(CSV_PATH)
@@ -29,3 +37,11 @@ def get_timeline(limit: int = 100):
 def verify(path: str = CSV_PATH):
     """Check a CSV against the sealed chain. Pass ?path=data/models/tampered_evidence.csv to test tampering."""
     return verify_csv(chain, path)
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
