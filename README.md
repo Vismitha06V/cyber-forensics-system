@@ -54,3 +54,33 @@ If any record changes, its hash changes, and the block that holds it no longer m
 
 - **Random Forest** classifies each flow into an attack category. It handles mixed numeric features well and gives per-class results we can report.
 - **Isolation Forest** is unsupervised, so it can flag unusual flows without labels. We use it only as a secondary signal because it is not a reliable attack detector on this data.
+## How to run
+
+Run these from the project root, in order.
+
+1. Install the dependencies:
+
+    pip install -r backend/requirements.txt
+
+2. Download the dataset from Kaggle into `data/kaggle_downloads/`:
+
+    kaggle datasets download -d ericanacletoribeiro/cicids2017-cleaned-and-preprocessed -p data/kaggle_downloads --unzip
+
+3. Train the models and save the analyzed evidence:
+
+    python -m backend.ml_engine.ml_pipeline
+
+4. Run the tampering demo:
+
+    python demo_tampering.py
+
+5. Start the API:
+
+    uvicorn api:app --reload
+
+6. Open the endpoints in a browser:
+   - http://127.0.0.1:8000/verify (expects "altered_count": 0)
+   - http://127.0.0.1:8000/verify?path=data/models/tampered_evidence.csv (expects "altered_count": 3)
+   - http://127.0.0.1:8000/docs (interactive API page)
+
+Kaggle requires an API token in `~/.kaggle/kaggle.json` (or `C:\Users\<you>\.kaggle\kaggle.json` on Windows).
