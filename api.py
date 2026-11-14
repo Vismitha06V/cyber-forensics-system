@@ -45,6 +45,3 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-data/kaggle_downloads/
-data/models/
-venv/

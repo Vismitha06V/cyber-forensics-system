@@ -2,59 +2,133 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cyber Forensics Evidence Integrity</title>
 <style>
-  body { font-family: Segoe UI, Arial, sans-serif; background: #0f1115; color: #e6e6e6; margin: 0; padding: 24px; }
-  h1 { margin-top: 0; }
-  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; }
-  .card { background: #1b1e25; border-left: 4px solid #667eea; padding: 14px 18px; border-radius: 6px; min-width: 150px; }
-  .card.bad { border-left-color: #ff6b6b; }
-  .card h2 { margin: 0; font-size: 26px; }
-  .card p { margin: 4px 0 0; color: #9aa0ad; font-size: 13px; }
-  button { background: #667eea; color: white; border: none; padding: 10px 16px; border-radius: 4px; cursor: pointer; margin-right: 8px; }
-  button:hover { background: #5563d6; }
-  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
-  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #2a2e38; }
-  th { color: #9aa0ad; }
-  .anomaly { color: #ff6b6b; font-weight: 600; }
-  .verify-box { background: #1b1e25; padding: 16px; border-radius: 6px; margin-top: 20px; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 13px; }
+  :root {
+    --bg: #0f1115;
+    --panel: #1b1e25;
+    --border: #2a2e38;
+    --muted: #9aa0ad;
+    --text: #e6e6e6;
+    --blue: #667eea;
+    --green: #4caf50;
+    --red: #ff6b6b;
+    --amber: #ffb74d;
+    --teal: #4dd0e1;
+    --purple: #ba68c8;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: Segoe UI, Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 24px; }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+  .panel h2 { margin: 0 0 14px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+
+  header.panel { border-left: 6px solid var(--blue); }
+  header.panel h1 { margin: 0 0 6px; font-size: 26px; }
+  header.panel p { margin: 0; color: var(--muted); }
+
+  .buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+  button { background: var(--blue); color: white; border: none; padding: 11px 18px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  button:hover { filter: brightness(1.15); }
+  button.alt { background: var(--purple); }
+  button.danger { background: var(--red); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .stat { background: #14171d; border-radius: 8px; padding: 16px; border-top: 4px solid var(--blue); }
+  .stat h3 { margin: 0; font-size: 28px; }
+  .stat p { margin: 6px 0 0; color: var(--muted); font-size: 13px; text-transform: capitalize; }
+  .stat.total { border-top-color: var(--blue); }
+  .stat.anomaly { border-top-color: var(--red); }
+  .stat.normal { border-top-color: var(--green); }
+  .stat.attack { border-top-color: var(--amber); }
+  .stat.scan { border-top-color: var(--teal); }
+  .stat.bot { border-top-color: var(--purple); }
+
+  .verify-result { border-radius: 8px; padding: 16px; font-family: Consolas, monospace; font-size: 13px; white-space: pre-wrap; background: #14171d; border-left: 6px solid var(--muted); display: none; }
+  .verify-result.ok { border-left-color: var(--green); }
+  .verify-result.bad { border-left-color: var(--red); }
+  .verdict { font-family: Segoe UI, Arial, sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+  .verdict.ok { color: var(--green); }
+  .verdict.bad { color: var(--red); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  tr:hover td { background: #22262f; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; background: #2a2e38; }
+  .yes { color: var(--red); font-weight: 600; }
+  .empty { color: var(--muted); font-style: italic; }
 </style>
 </head>
 <body>
+<div class="wrap">
 
-<h1>Cyber Forensics Evidence Integrity System</h1>
-<p>Analyzed CIC-IDS2017 network flows, sealed in a SHA-256 hash chain.</p>
+  <header class="panel">
+    <h1>Cyber Forensics Evidence Integrity System</h1>
+    <p>Analyzed CIC-IDS2017 network flows, sealed in a SHA-256 hash chain.</p>
+  </header>
 
-<div>
-  <button onclick="loadTimeline()">Load timeline</button>
-  <button onclick="verifyOriginal()">Verify original evidence</button>
-  <button onclick="verifyTampered()">Verify tampered evidence</button>
+  <section class="panel">
+    <h2>Controls</h2>
+    <div class="buttons">
+      <button onclick="loadTimeline()">Load timeline</button>
+      <button class="alt" onclick="verifyOriginal()">Verify original evidence</button>
+      <button class="danger" onclick="verifyTampered()">Verify tampered evidence</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Summary</h2>
+    <div class="grid" id="cards"><p class="empty">Click "Load timeline" to see the summary.</p></div>
+  </section>
+
+  <section class="panel">
+    <h2>Integrity check</h2>
+    <div id="verdict" class="verdict" style="display:none"></div>
+    <div class="verify-result" id="verify"></div>
+    <p id="verifyPlaceholder" class="empty">Click a verify button to check the evidence against the sealed chain.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Timeline <span id="rowCount" style="text-transform:none;"></span></h2>
+    <div class="table-wrap">
+      <table id="events" style="display:none">
+        <thead>
+          <tr><th>#</th><th>Timestamp</th><th>Real label</th><th>Predicted</th><th>Category</th><th>Severity</th><th>Anomaly</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
 </div>
-
-<div class="cards" id="cards"></div>
-<div class="verify-box" id="verify" style="display:none"></div>
-<table id="events" style="display:none">
-  <thead>
-    <tr><th>#</th><th>Timestamp</th><th>Real label</th><th>Predicted</th><th>Category</th><th>Severity</th><th>Anomaly</th></tr>
-  </thead>
-  <tbody></tbody>
-</table>
 
 <script>
 const API = "http://127.0.0.1:8000";
 
+function statClass(category) {
+  if (category === "normal_traffic") return "normal";
+  if (category === "port_scan") return "scan";
+  if (category === "botnet") return "bot";
+  return "attack";
+}
+
 function card(value, label, cls = "") {
-  return `<div class="card ${cls}"><h2>${value}</h2><p>${label}</p></div>`;
+  return `<div class="stat ${cls}"><h3>${value}</h3><p>${label}</p></div>`;
 }
 
 async function loadTimeline() {
   const res = await fetch(`${API}/timeline?limit=100`);
   const data = await res.json();
   const s = data.summary;
+
   document.getElementById("cards").innerHTML =
-    card(s.total, "Flows analyzed") +
-    card(s.anomalies, "Flagged anomalies", "bad") +
-    Object.entries(s.by_category).map(([k, v]) => card(v, k)).join("");
+    card(s.total, "Flows analyzed", "total") +
+    card(s.anomalies, "Flagged anomalies", "anomaly") +
+    Object.entries(s.by_category).map(([k, v]) => card(v, k, statClass(k))).join("");
 
   const tbody = document.querySelector("#events tbody");
   tbody.innerHTML = data.events.map((e, i) => `
@@ -63,25 +137,38 @@ async function loadTimeline() {
       <td>${e.timestamp}</td>
       <td>${e.label}</td>
       <td>${e.predicted_label}</td>
-      <td>${e.category}</td>
+      <td><span class="tag">${e.category}</span></td>
       <td>${e.severity}</td>
-      <td class="${e.is_anomaly ? 'anomaly' : ''}">${e.is_anomaly ? 'YES' : ''}</td>
+      <td class="${e.is_anomaly ? 'yes' : ''}">${e.is_anomaly ? 'YES' : ''}</td>
     </tr>`).join("");
+
   document.getElementById("events").style.display = "table";
+  document.getElementById("rowCount").textContent = `(showing ${data.events.length} of ${s.total})`;
 }
 
-async function showVerify(path) {
+async function showVerify(path, title) {
   const url = path ? `${API}/verify?path=${encodeURIComponent(path)}` : `${API}/verify`;
   const res = await fetch(url);
   const data = await res.json();
+  const ok = data.altered_count === 0;
+
+  document.getElementById("verifyPlaceholder").style.display = "none";
+
+  const verdict = document.getElementById("verdict");
+  verdict.style.display = "block";
+  verdict.className = "verdict " + (ok ? "ok" : "bad");
+  verdict.textContent = ok
+    ? `${title}: no changes detected`
+    : `${title}: ${data.altered_count} altered row(s) detected`;
+
   const box = document.getElementById("verify");
+  box.className = "verify-result " + (ok ? "ok" : "bad");
   box.style.display = "block";
   box.textContent = JSON.stringify(data, null, 2);
-  box.style.borderLeft = data.altered_count === 0 ? "4px solid #4caf50" : "4px solid #ff6b6b";
 }
 
-function verifyOriginal() { showVerify(null); }
-function verifyTampered() { showVerify("data/models/tampered_evidence.csv"); }
+function verifyOriginal() { showVerify(null, "Original evidence"); }
+function verifyTampered() { showVerify("data/models/tampered_evidence.csv", "Tampered evidence"); }
 </script>
 </body>
 </html>
