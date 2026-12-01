@@ -1,12 +1,3 @@
-import hashlib
-import json
+from evidence_core.hashing import hash_record
 
-
-def hash_record(record: dict) -> str:
-    """SHA-256 fingerprint of one evidence record.
-
-    Keys are sorted and values serialized the same way every time, so the
-    same record always produces the same hash.
-    """
-    canonical = json.dumps(record, sort_keys=True, default=str, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+__all__ = ["hash_record"]

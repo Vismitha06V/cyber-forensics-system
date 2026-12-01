@@ -22,6 +22,35 @@ uvicorn api:app --reload
 
 Dataset: `ericanacletoribeiro/cicids2017-cleaned-and-preprocessed` on Kaggle. Place the CSV at `data/kaggle_downloads/cicids2017_cleaned.csv`.
 
+## CLI usage
+
+Install the `evidence` CLI in editable mode (Python 3.11+):
+
+```bash
+pip install -e .
+```
+
+Seal any CSV file into a portable `.evbundle` file:
+
+```bash
+evidence seal path/to/evidence.csv --case CASE-001 --out bundles/
+```
+
+Verify an untouched or copied CSV against the sealed `.evbundle` (returns exit code `0` if intact, `1` if altered):
+
+```bash
+evidence check bundles/CASE-001.evbundle path/to/copy.csv
+```
+
+If the `Scripts` directory is not on your Windows `PATH`, invoke the CLI with `python -m evidence_cli` instead of `evidence`.
+
+Run the test suite:
+
+```bash
+pip install pytest
+pytest
+```
+
 ## Results
 
 - Random Forest overall accuracy: 0.99 on a balanced sample of 29,091 flows.
@@ -33,6 +62,8 @@ Dataset: `ericanacletoribeiro/cicids2017-cleaned-and-preprocessed` on Kaggle. Pl
 - **Balanced sampling.** Rare attack types are capped at 5,000 flows, so accuracy on the full, unbalanced traffic will differ.
 - **Isolation Forest is a secondary signal.** It flags about 10% of flows, and not all flags match real attacks.
 - **No IP addresses.** The cleaned dataset has no source or destination IPs, so the system cannot trace which hosts were involved.
+- **Integrity only, not provenance.** The tool proves data is unchanged since sealing, not that the original collection was authentic.
+- **Not court-certified.** This software is a technical integrity tool and is not court-certified.
 ## Architecture
 
 Evidence flows through five stages, each in its own module:
