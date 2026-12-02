@@ -8,6 +8,7 @@
   :root {
     --bg: #0f1115;
     --panel: #1b1e25;
+    --inner: #14171d;
     --border: #2a2e38;
     --muted: #9aa0ad;
     --text: #e6e6e6;
@@ -23,7 +24,7 @@
   .wrap { max-width: 1200px; margin: 0 auto; }
 
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
-  .panel h2 { margin: 0 0 14px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .panel h2 { margin: 0 0 14px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 
   header.panel { border-left: 6px solid var(--blue); }
   header.panel h1 { margin: 0 0 6px; font-size: 26px; }
@@ -35,23 +36,25 @@
   button.alt { background: var(--purple); }
   button.danger { background: var(--red); }
 
+  .status { margin-top: 12px; font-size: 14px; color: var(--muted); min-height: 18px; }
+  .status.error { color: var(--red); }
+
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-  .stat { background: #14171d; border-radius: 8px; padding: 16px; border-top: 4px solid var(--blue); }
+  .stat { background: var(--inner); border-radius: 8px; padding: 16px; border-top: 4px solid var(--blue); }
   .stat h3 { margin: 0; font-size: 28px; }
   .stat p { margin: 6px 0 0; color: var(--muted); font-size: 13px; text-transform: capitalize; }
-  .stat.total { border-top-color: var(--blue); }
   .stat.anomaly { border-top-color: var(--red); }
   .stat.normal { border-top-color: var(--green); }
   .stat.attack { border-top-color: var(--amber); }
   .stat.scan { border-top-color: var(--teal); }
   .stat.bot { border-top-color: var(--purple); }
 
-  .verify-result { border-radius: 8px; padding: 16px; font-family: Consolas, monospace; font-size: 13px; white-space: pre-wrap; background: #14171d; border-left: 6px solid var(--muted); display: none; }
-  .verify-result.ok { border-left-color: var(--green); }
-  .verify-result.bad { border-left-color: var(--red); }
-  .verdict { font-family: Segoe UI, Arial, sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+  .verdict { font-size: 18px; font-weight: 600; margin-bottom: 10px; display: none; }
   .verdict.ok { color: var(--green); }
   .verdict.bad { color: var(--red); }
+  .verify-result { border-radius: 8px; padding: 16px; font-family: Consolas, monospace; font-size: 13px; white-space: pre-wrap; background: var(--inner); border-left: 6px solid var(--muted); display: none; }
+  .verify-result.ok { border-left-color: var(--green); }
+  .verify-result.bad { border-left-color: var(--red); }
 
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -61,6 +64,12 @@
   .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; background: #2a2e38; }
   .yes { color: var(--red); font-weight: 600; }
   .empty { color: var(--muted); font-style: italic; }
+
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    header.panel h1 { font-size: 20px; }
+    button { width: 100%; }
+  }
 </style>
 </head>
 <body>
@@ -78,6 +87,7 @@
       <button class="alt" onclick="verifyOriginal()">Verify original evidence</button>
       <button class="danger" onclick="verifyTampered()">Verify tampered evidence</button>
     </div>
+    <div class="status" id="status"></div>
   </section>
 
   <section class="panel">
@@ -87,7 +97,7 @@
 
   <section class="panel">
     <h2>Integrity check</h2>
-    <div id="verdict" class="verdict" style="display:none"></div>
+    <div id="verdict" class="verdict"></div>
     <div class="verify-result" id="verify"></div>
     <p id="verifyPlaceholder" class="empty">Click a verify button to check the evidence against the sealed chain.</p>
   </section>
@@ -109,6 +119,23 @@
 <script>
 const API = "http://127.0.0.1:8000";
 
+function setStatus(text, isError = false) {
+  const el = document.getElementById("status");
+  el.textContent = text;
+  el.className = "status" + (isError ? " error" : "");
+}
+
+async function getJson(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`API returned ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    setStatus("Cannot reach the API. Start it with: uvicorn api:app --reload", true);
+    throw err;
+  }
+}
+
 function statClass(category) {
   if (category === "normal_traffic") return "normal";
   if (category === "port_scan") return "scan";
@@ -121,12 +148,15 @@ function card(value, label, cls = "") {
 }
 
 async function loadTimeline() {
-  const res = await fetch(`${API}/timeline?limit=100`);
-  const data = await res.json();
+  setStatus("Loading timeline...");
+  let data;
+  try {
+    data = await getJson(`${API}/timeline?limit=100`);
+  } catch (_) { return; }
   const s = data.summary;
 
   document.getElementById("cards").innerHTML =
-    card(s.total, "Flows analyzed", "total") +
+    card(s.total, "Flows analyzed", "") +
     card(s.anomalies, "Flagged anomalies", "anomaly") +
     Object.entries(s.by_category).map(([k, v]) => card(v, k, statClass(k))).join("");
 
@@ -144,12 +174,16 @@ async function loadTimeline() {
 
   document.getElementById("events").style.display = "table";
   document.getElementById("rowCount").textContent = `(showing ${data.events.length} of ${s.total})`;
+  setStatus("Timeline loaded.");
 }
 
 async function showVerify(path, title) {
+  setStatus("Verifying...");
   const url = path ? `${API}/verify?path=${encodeURIComponent(path)}` : `${API}/verify`;
-  const res = await fetch(url);
-  const data = await res.json();
+  let data;
+  try {
+    data = await getJson(url);
+  } catch (_) { return; }
   const ok = data.altered_count === 0;
 
   document.getElementById("verifyPlaceholder").style.display = "none";
@@ -165,6 +199,7 @@ async function showVerify(path, title) {
   box.className = "verify-result " + (ok ? "ok" : "bad");
   box.style.display = "block";
   box.textContent = JSON.stringify(data, null, 2);
+  setStatus("Verification complete.");
 }
 
 function verifyOriginal() { showVerify(null, "Original evidence"); }
