@@ -1,174 +1,424 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cyber Forensics Evidence Integrity</title>
-<style>
-  :root {
-    --bg: #0f1115;
-    --panel: #1b1e25;
-    --border: #2a2e38;
-    --muted: #9aa0ad;
-    --text: #e6e6e6;
-    --blue: #667eea;
-    --green: #4caf50;
-    --red: #ff6b6b;
-    --amber: #ffb74d;
-    --teal: #4dd0e1;
-    --purple: #ba68c8;
-  }
-  * { box-sizing: border-box; }
-  body { font-family: Segoe UI, Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 24px; }
-  .wrap { max-width: 1200px; margin: 0 auto; }
-
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
-  .panel h2 { margin: 0 0 14px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-
-  header.panel { border-left: 6px solid var(--blue); }
-  header.panel h1 { margin: 0 0 6px; font-size: 26px; }
-  header.panel p { margin: 0; color: var(--muted); }
-
-  .buttons { display: flex; gap: 12px; flex-wrap: wrap; }
-  button { background: var(--blue); color: white; border: none; padding: 11px 18px; border-radius: 6px; cursor: pointer; font-size: 14px; }
-  button:hover { filter: brightness(1.15); }
-  button.alt { background: var(--purple); }
-  button.danger { background: var(--red); }
-
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-  .stat { background: #14171d; border-radius: 8px; padding: 16px; border-top: 4px solid var(--blue); }
-  .stat h3 { margin: 0; font-size: 28px; }
-  .stat p { margin: 6px 0 0; color: var(--muted); font-size: 13px; text-transform: capitalize; }
-  .stat.total { border-top-color: var(--blue); }
-  .stat.anomaly { border-top-color: var(--red); }
-  .stat.normal { border-top-color: var(--green); }
-  .stat.attack { border-top-color: var(--amber); }
-  .stat.scan { border-top-color: var(--teal); }
-  .stat.bot { border-top-color: var(--purple); }
-
-  .verify-result { border-radius: 8px; padding: 16px; font-family: Consolas, monospace; font-size: 13px; white-space: pre-wrap; background: #14171d; border-left: 6px solid var(--muted); display: none; }
-  .verify-result.ok { border-left-color: var(--green); }
-  .verify-result.bad { border-left-color: var(--red); }
-  .verdict { font-family: Segoe UI, Arial, sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 10px; }
-  .verdict.ok { color: var(--green); }
-  .verdict.bad { color: var(--red); }
-
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
-  tr:hover td { background: #22262f; }
-  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; background: #2a2e38; }
-  .yes { color: var(--red); font-weight: 600; }
-  .empty { color: var(--muted); font-style: italic; }
-</style>
+<title>Evidence Integrity</title>
+<link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div class="wrap">
 
-  <header class="panel">
-    <h1>Cyber Forensics Evidence Integrity System</h1>
-    <p>Analyzed CIC-IDS2017 network flows, sealed in a SHA-256 hash chain.</p>
-  </header>
+<header class="topbar" id="topbar" hidden>
+  <div class="brand">Evidence Integrity</div>
+  <div class="topbar-right">
+    <span class="account" id="accountLabel"></span>
+    <button class="nav-link" id="backBtn" data-go="home" hidden data-i18n="back">&larr; Back</button>
+    <select class="lang-select" data-lang-select aria-label="Language">
+      <option value="en">English</option>
+      <option value="kn">ಕನ್ನಡ</option>
+      <option value="hi">हिन्दी</option>
+    </select>
+    <button class="nav-link" id="settingsBtn" data-go="settings" data-i18n="settings">Settings</button>
+    <button class="nav-link danger" id="signoutBtn" data-action="sign-out" data-i18n="signout">Sign out</button>
+  </div>
+</header>
 
-  <section class="panel">
-    <h2>Controls</h2>
-    <div class="buttons">
-      <button onclick="loadTimeline()">Load timeline</button>
-      <button class="alt" onclick="verifyOriginal()">Verify original evidence</button>
-      <button class="danger" onclick="verifyTampered()">Verify tampered evidence</button>
+<!-- LOADING: shown until the session is checked, so no protected content flashes -->
+<!-- LOCK SCREEN: shown first, while the session is checked (same design as splash.html) -->
+<section id="view-loading" class="lock" aria-label="Evidence Integrity">
+<div class="scene">
+    <svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g class="net">
+        <path pathLength="1" d="M80 120 L260 220 L420 150 L600 90 L820 180"/>
+        <path pathLength="1" d="M120 520 L300 430 L480 560 L700 470 L900 560"/>
+        <path pathLength="1" d="M260 220 L300 430 L480 560"/>
+        <path pathLength="1" d="M420 150 L480 300 L600 90"/>
+        <path pathLength="1" d="M700 470 L820 180 L900 300"/>
+        <path pathLength="1" d="M80 120 L120 520"/>
+        <path pathLength="1" d="M480 300 L700 470"/>
+      </g>
+      <g>
+        <circle cx="80" cy="120" r="4"/><circle cx="260" cy="220" r="4"/>
+        <circle cx="420" cy="150" r="4"/><circle cx="600" cy="90" r="4"/>
+        <circle cx="820" cy="180" r="4"/><circle cx="120" cy="520" r="4"/>
+        <circle cx="300" cy="430" r="4"/><circle cx="480" cy="560" r="4"/>
+        <circle cx="700" cy="470" r="4"/><circle cx="900" cy="560" r="4"/>
+        <circle cx="480" cy="300" r="4"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="paper p1"></div>
+  <div class="paper p2"></div>
+  <div class="paper p3"></div>
+  <div class="paper p4"></div>
+
+  <div class="emblem">
+    <svg viewBox="0 0 120 120" width="150" height="150" aria-hidden="true">
+      <defs>
+        <linearGradient id="lock-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ff2d95"/>
+          <stop offset="1" stop-color="#005a7a"/>
+        </linearGradient>
+      </defs>
+      <path class="shield" pathLength="1"
+            d="M60 8 L104 24 V58 C104 84 86 102 60 112 C34 102 16 84 16 58 V24 Z"
+            fill="none" stroke="url(#lock-grad)" stroke-width="4" stroke-linejoin="round"/>
+      <rect class="body" x="46" y="58" width="28" height="24" rx="4" fill="url(#lock-grad)"/>
+      <path class="shackle" d="M52 58 V48 a8 8 0 0 1 16 0 V58"
+            fill="none" stroke="url(#lock-grad)" stroke-width="4.5" stroke-linecap="round"/>
+      <circle class="keyhole" cx="60" cy="69" r="3" fill="#0a0a0a"/>
+    </svg>
+  </div>
+
+  <h1 class="title">Evidence Integrity</h1>
+  <p class="tagline">Sealing and verifying evidence</p>
+  <div class="bar"><span></span></div>
+</section>
+
+<!-- SIGN IN and CREATE ACCOUNT -->
+<section id="view-signin" class="signin-wrap" hidden>
+  <div class="intro">
+    <p class="eyebrow" data-i18n="s_eyebrow">Evidence integrity</p>
+    <h1 data-i18n="s_h1">Seal the evidence once. Check any copy later.</h1>
+    <p data-i18n="s_p">Every network flow is hashed, grouped into blocks and chained together. Any copy can be checked against the sealed chain, and each altered row is listed by its number.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><div><strong data-i18n="s_seal_t">Seal</strong><span data-i18n="s_seal_d">Hash every row and link the blocks into one chain.</span></div></li>
+      <li><span class="n">02</span><div><strong data-i18n="s_verify_t">Verify</strong><span data-i18n="s_verify_d">Compare any copy with the sealed chain.</span></div></li>
+      <li><span class="n">03</span><div><strong data-i18n="s_trace_t">Trace</strong><span data-i18n="s_trace_d">Review the timeline and the flagged events.</span></div></li>
+    </ol>
+  </div>
+
+  <div class="signin-card">
+    <div class="row-between">
+      <h2 id="signin-title" data-i18n="signin_title">Sign in</h2>
+      <select class="lang-select" data-lang-select aria-label="Language">
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+      </select>
     </div>
-  </section>
-
-  <section class="panel">
-    <h2>Summary</h2>
-    <div class="grid" id="cards"><p class="empty">Click "Load timeline" to see the summary.</p></div>
-  </section>
-
-  <section class="panel">
-    <h2>Integrity check</h2>
-    <div id="verdict" class="verdict" style="display:none"></div>
-    <div class="verify-result" id="verify"></div>
-    <p id="verifyPlaceholder" class="empty">Click a verify button to check the evidence against the sealed chain.</p>
-  </section>
-
-  <section class="panel">
-    <h2>Timeline <span id="rowCount" style="text-transform:none;"></span></h2>
-    <div class="table-wrap">
-      <table id="events" style="display:none">
-        <thead>
-          <tr><th>#</th><th>Timestamp</th><th>Real label</th><th>Predicted</th><th>Category</th><th>Severity</th><th>Anomaly</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+    <form class="form" id="signin-form" novalidate>
+      <label for="email" data-i18n="label_email">Email</label>
+      <input id="email" type="email" autocomplete="username" required maxlength="254">
+      <label for="password" data-i18n="label_password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required minlength="1" maxlength="200">
+      <button class="btn primary" id="signin-submit" type="submit" data-i18n="signin_submit">Sign in</button>
+    </form>
+    <div class="status" id="signin-msg" role="status" aria-live="polite"></div>
+    <div class="toggle-row">
+      <button class="btn quiet" id="toggle-mode" data-action="toggle-mode" data-i18n="toggle_register">New here? Create an account</button>
     </div>
-  </section>
+  </div>
+</section>
 
-</div>
+<!-- OVERVIEW: the areas -->
+<section id="view-home" class="view" hidden>
+  <p class="eyebrow" data-i18n="home_eyebrow">Overview</p>
+  <h2 class="view-title" data-i18n="home_title">Where do you want to start?</h2>
+  <p class="view-sub" data-i18n="home_sub">Each area opens full screen. Use Back to return here.</p>
+  <nav class="index-list" aria-label="Areas">
+    <button class="index-row" data-go="timeline">
+      <span class="index-num">01</span>
+      <span>
+        <span class="index-title" data-i18n="r1_t">Timeline and summary</span>
+        <span class="index-desc" data-i18n="r1_d">Every analyzed flow in time order, with attack categories and anomaly flags.</span>
+      </span>
+      <span class="index-arrow" aria-hidden="true">&rarr;</span>
+    </button>
+    <button class="index-row" data-go="integrity">
+      <span class="index-num">02</span>
+      <span>
+        <span class="index-title" data-i18n="r2_t">Integrity check</span>
+        <span class="index-desc" data-i18n="r2_d">Check the original evidence, or a tampered copy, against the sealed chain.</span>
+      </span>
+      <span class="index-arrow" aria-hidden="true">&rarr;</span>
+    </button>
+    <button class="index-row" data-go="datasets">
+      <span class="index-num">03</span>
+      <span>
+        <span class="index-title" data-i18n="r3_t">Datasets</span>
+        <span class="index-desc" data-i18n="r3_d">Datasets for each team, kept separate.</span>
+      </span>
+      <span class="index-arrow" aria-hidden="true">&rarr;</span>
+    </button>
+    <button class="index-row" data-go="cases">
+      <span class="index-num">04</span>
+      <span>
+        <span class="index-title" data-i18n="r4_t">Cases</span>
+        <span class="index-desc" data-i18n="r4_d">Group the datasets of one investigation together.</span>
+      </span>
+      <span class="index-arrow" aria-hidden="true">&rarr;</span>
+    </button>
+  </nav>
+</section>
 
-<script>
-const API = "http://127.0.0.1:8000";
+<!-- TIMELINE -->
+<section id="view-timeline" class="view" hidden>
+  <p class="eyebrow" data-i18n="tl_eyebrow">01 &middot; Timeline</p>
+  <h2 class="view-title" data-i18n="tl_title">Timeline and summary</h2>
+  <p class="view-sub" data-i18n="tl_sub">Analyzed CIC-IDS2017 network flows, in time order.</p>
 
-function statClass(category) {
-  if (category === "normal_traffic") return "normal";
-  if (category === "port_scan") return "scan";
-  if (category === "botnet") return "bot";
-  return "attack";
-}
+  <div class="section">
+    <h2 data-i18n="tl_summary">Summary</h2>
+    <div>
+      <div class="figures" id="cards"><p class="empty" data-i18n="tl_loading">Loading...</p></div>
+    </div>
+  </div>
 
-function card(value, label, cls = "") {
-  return `<div class="stat ${cls}"><h3>${value}</h3><p>${label}</p></div>`;
-}
+  <div class="section">
+    <h2><span data-i18n="tl_events">Events</span> <span class="count" id="rowCount"></span></h2>
+    <div>
+      <form class="filters" id="tl-form">
+        <input id="tlSearch" type="search" maxlength="100" autocomplete="off" data-i18n-ph="tl_search_ph" placeholder="Search label, category or severity">
+        <select id="tlLabel" aria-label="Label">
+          <option value="" data-i18n="tl_all_labels">All labels</option>
+        </select>
+        <label class="check"><input id="tlAnomalies" type="checkbox"> <span data-i18n="tl_anom_only">Anomalies only</span></label>
+        <button class="btn primary" type="submit" data-i18n="tl_search">Search</button>
+      </form>
+      <div class="table-wrap">
+        <table id="events" hidden>
+          <thead>
+            <tr><th data-i18n="th_no">#</th><th data-i18n="th_time">Timestamp</th><th data-i18n="th_real">Real label</th><th data-i18n="th_pred">Predicted</th><th data-i18n="th_cat">Category</th><th data-i18n="th_sev">Severity</th><th data-i18n="th_anom">Anomaly</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <button class="btn" id="tlPrev" type="button" data-i18n="tl_prev" disabled>Previous</button>
+        <span class="meta" id="tlPage"></span>
+        <button class="btn" id="tlNext" type="button" data-i18n="tl_next" disabled>Next</button>
+      </div>
+      <div class="status" id="timelineStatus" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
 
-async function loadTimeline() {
-  const res = await fetch(`${API}/timeline?limit=100`);
-  const data = await res.json();
-  const s = data.summary;
+<!-- INTEGRITY -->
+<section id="view-integrity" class="view" hidden>
+  <p class="eyebrow" data-i18n="in_eyebrow">02 &middot; Integrity</p>
+  <h2 class="view-title" data-i18n="in_title">Integrity check</h2>
+  <p class="view-sub" data-i18n="in_sub">Compare evidence with the sealed hash chain. Each altered row is listed by its number.</p>
 
-  document.getElementById("cards").innerHTML =
-    card(s.total, "Flows analyzed", "total") +
-    card(s.anomalies, "Flagged anomalies", "anomaly") +
-    Object.entries(s.by_category).map(([k, v]) => card(v, k, statClass(k))).join("");
+  <div class="check-layout">
+    <div class="check-actions">
+      <button class="btn primary" data-action="verify-original" data-i18n="in_verify_orig">Verify original evidence</button>
+      <button class="btn rose" data-action="verify-tampered" data-i18n="in_verify_tamp">Verify tampered copy</button>
+      <div class="status" id="verifyStatus" role="status" aria-live="polite"></div>
+    </div>
+    <div class="result">
+      <div id="verdict" class="verdict" hidden></div>
+      <p class="empty" id="verifyPlaceholder" data-i18n="in_none">No check run yet.</p>
+      <details>
+        <summary data-i18n="in_raw">Raw result</summary>
+        <pre class="raw" id="verifyRaw" hidden></pre>
+      </details>
+    </div>
+  </div>
+</section>
 
-  const tbody = document.querySelector("#events tbody");
-  tbody.innerHTML = data.events.map((e, i) => `
-    <tr>
-      <td>${i + 1}</td>
-      <td>${e.timestamp}</td>
-      <td>${e.label}</td>
-      <td>${e.predicted_label}</td>
-      <td><span class="tag">${e.category}</span></td>
-      <td>${e.severity}</td>
-      <td class="${e.is_anomaly ? 'yes' : ''}">${e.is_anomaly ? 'YES' : ''}</td>
-    </tr>`).join("");
+<!-- DATASETS -->
+<section id="view-datasets" class="view" hidden>
+  <p class="eyebrow" data-i18n="ds_eyebrow">03 &middot; Datasets</p>
+  <h2 class="view-title" data-i18n="ds_title">Datasets</h2>
+  <p class="view-sub" data-i18n="ds_sub">Each team's data is kept separate.</p>
 
-  document.getElementById("events").style.display = "table";
-  document.getElementById("rowCount").textContent = `(showing ${data.events.length} of ${s.total})`;
-}
+  <div class="section">
+    <h2 data-i18n="ds_available">Available</h2>
+    <div>
+      <div class="dataset-row">
+        <div>
+          <strong>CIC-IDS2017 (cleaned)</strong>
+          <span class="meta" data-i18n="ds_sample_desc">Balanced sample of 29,091 flows, sealed in 30 blocks</span>
+        </div>
+        <span class="tag" data-i18n="ds_ready">Ready</span>
+      </div>
+    </div>
+  </div>
 
-async function showVerify(path, title) {
-  const url = path ? `${API}/verify?path=${encodeURIComponent(path)}` : `${API}/verify`;
-  const res = await fetch(url);
-  const data = await res.json();
-  const ok = data.altered_count === 0;
+  <div class="section">
+    <h2 data-i18n="ds_team">Team datasets</h2>
+    <div>
+      <p class="meta" id="datasetTeam"></p>
+      <div id="datasetList"></div>
+      <div class="status" id="datasetStatus" role="status" aria-live="polite"></div>
+    </div>
+  </div>
 
-  document.getElementById("verifyPlaceholder").style.display = "none";
+  <div class="section" id="custodySection" hidden>
+    <h2 data-i18n="ds_custody_t">Chain of custody</h2>
+    <div>
+      <p class="meta" id="custodySummary"></p>
+      <pre class="raw" id="custodyLog"></pre>
+    </div>
+  </div>
 
-  const verdict = document.getElementById("verdict");
-  verdict.style.display = "block";
-  verdict.className = "verdict " + (ok ? "ok" : "bad");
-  verdict.textContent = ok
-    ? `${title}: no changes detected`
-    : `${title}: ${data.altered_count} altered row(s) detected`;
+  <div class="section" id="uploadSection" hidden>
+    <h2 data-i18n="ds_upload_t">Upload and seal a CSV</h2>
+    <div>
+      <p class="empty" style="margin-bottom:18px" data-i18n="ds_upload_help">The file must have the columns label, predicted_label and is_anomaly. It is sealed on upload and kept on the server, unchanged.</p>
+      <form class="form" id="upload-form" novalidate>
+        <label for="datasetName" data-i18n="ds_name">Dataset name</label>
+        <input id="datasetName" type="text" required maxlength="80" autocomplete="off">
+        <label for="datasetFile" data-i18n="ds_file">CSV file (up to 25 MB)</label>
+        <input id="datasetFile" type="file" accept=".csv,text/csv" required>
+        <button class="btn primary" type="submit" data-i18n="ds_upload_btn">Upload and seal</button>
+      </form>
+      <div class="status" id="uploadMsg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
 
-  const box = document.getElementById("verify");
-  box.className = "verify-result " + (ok ? "ok" : "bad");
-  box.style.display = "block";
-  box.textContent = JSON.stringify(data, null, 2);
-}
+  <div class="section" id="checkSection" hidden>
+    <h2 data-i18n="ds_check_t">Check a copy</h2>
+    <div>
+      <p class="empty" style="margin-bottom:18px" data-i18n="ds_check_help">Choose a sealed dataset, then a copy of it. Any changed rows are listed by row number, counted from 0.</p>
+      <form class="form" id="check-form" novalidate>
+        <label for="checkDataset" data-i18n="ds_sealed_ds">Sealed dataset</label>
+        <select id="checkDataset" required></select>
+        <label for="copyFile" data-i18n="ds_copy">Copy to check</label>
+        <input id="copyFile" type="file" accept=".csv,text/csv" required>
+        <div class="button-row">
+          <button class="btn primary" type="submit" data-format="json" data-i18n="ds_check_btn">Check copy</button>
+          <button class="btn" type="submit" data-format="report" data-i18n="ds_report_btn">Download report (HTML)</button>
+        </div>
+      </form>
+      <div class="status" id="checkMsg" role="status" aria-live="polite"></div>
+      <div class="verdict" id="checkVerdict" hidden></div>
+    </div>
+  </div>
+</section>
 
-function verifyOriginal() { showVerify(null, "Original evidence"); }
-function verifyTampered() { showVerify("data/models/tampered_evidence.csv", "Tampered evidence"); }
-</script>
+<!-- CASES -->
+<section id="view-cases" class="view" hidden>
+  <p class="eyebrow" data-i18n="cs_eyebrow">04 &middot; Cases</p>
+  <h2 class="view-title" data-i18n="cs_title">Cases</h2>
+  <p class="view-sub" data-i18n="cs_sub">Group the datasets of one investigation. Every change is logged in each dataset's chain of custody.</p>
+
+  <div class="section">
+    <h2 data-i18n="cs_list_t">Your team's cases</h2>
+    <div>
+      <div id="caseList"></div>
+      <div class="status" id="caseMsg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="section" id="caseNewSection" hidden>
+    <h2 data-i18n="cs_new_t">New case</h2>
+    <div>
+      <p class="empty" style="margin-bottom:18px" data-i18n="cs_new_help">Give the case a short title and a note on what is being investigated.</p>
+      <form class="form" id="case-form" novalidate>
+        <label for="caseTitle" data-i18n="cs_title_lbl">Title</label>
+        <input id="caseTitle" type="text" required maxlength="80" autocomplete="off">
+        <label for="caseDesc" data-i18n="cs_desc_lbl">Note</label>
+        <input id="caseDesc" type="text" maxlength="500" autocomplete="off">
+        <button class="btn primary" type="submit" data-i18n="cs_create_btn">Create case</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="section" id="caseDetail" hidden>
+    <h2 id="caseDetailTitle"></h2>
+    <div>
+      <p class="meta" id="caseDetailMeta"></p>
+      <div id="caseDatasets"></div>
+      <form class="form" id="case-add-form" novalidate hidden>
+        <label for="caseAddDataset" data-i18n="cs_add_lbl">Add a dataset from your team</label>
+        <select id="caseAddDataset" required></select>
+        <button class="btn primary" type="submit" data-i18n="cs_add_btn">Add to case</button>
+      </form>
+      <div class="status" id="caseDetailMsg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="view-settings" class="view" hidden>
+  <p class="eyebrow" data-i18n="st_eyebrow">Settings</p>
+  <h2 class="view-title" data-i18n="st_title">Account and preferences</h2>
+  <p class="view-sub" data-i18n="st_sub">Your account, password, theme and legal pages.</p>
+
+  <div class="section">
+    <h2 data-i18n="st_account">Account</h2>
+    <div>
+      <div class="row"><span data-i18n="st_email">Email</span><strong id="settingsName"></strong></div>
+      <div class="row"><span data-i18n="st_role">Role</span><strong id="settingsRole"></strong></div>
+      <div class="row"><span data-i18n="st_session">Session</span><button class="btn rose" data-action="sign-out" data-i18n="signout">Sign out</button></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2 data-i18n="st_password">Password</h2>
+    <div>
+      <form class="form narrow" id="password-form" novalidate>
+        <label for="newPassword" data-i18n="st_new_pw">New password (8 characters or more)</label>
+        <input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="200" required>
+        <label for="confirmPassword" data-i18n="st_confirm_pw">Confirm new password</label>
+        <input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="200" required>
+        <div><button class="btn primary" type="submit" data-i18n="st_change">Change password</button></div>
+      </form>
+      <div class="status" id="passwordMsg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2 data-i18n="st_appearance">Appearance</h2>
+    <div>
+      <div class="row">
+        <span data-i18n="st_theme">Theme</span>
+        <div class="seg">
+          <button class="btn" data-action="theme" data-value="dark" data-i18n="st_dark">Dark</button>
+          <button class="btn" data-action="theme" data-value="light" data-i18n="st_light">Light</button>
+        </div>
+      </div>
+      <div class="row">
+        <span data-i18n="st_lang">Language</span>
+        <select class="lang-select" data-lang-select aria-label="Language">
+          <option value="en">English</option>
+          <option value="kn">ಕನ್ನಡ</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="logSection" hidden>
+    <h2 data-i18n="st_log">Server log (admin)</h2>
+    <div>
+      <div class="row-between">
+        <span class="meta" data-i18n="st_log_help">Recent events. Passwords, tokens and email addresses are never written here.</span>
+        <button class="btn" id="logRefresh" type="button" data-i18n="st_log_refresh">Refresh</button>
+      </div>
+      <pre class="raw" id="logBox" data-i18n-empty="st_log_empty"></pre>
+      <div class="status" id="logMsg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2 data-i18n="st_legal">Legal</h2>
+    <div>
+      <div class="row"><span data-i18n="st_terms">Terms and conditions</span><button class="btn" data-go="terms" data-i18n="st_open">Open</button></div>
+      <div class="row"><span data-i18n="st_privacy">Privacy policy</span><button class="btn" data-go="privacy" data-i18n="st_open">Open</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- TERMS (placeholder wording, replace before publishing) -->
+<section id="view-terms" class="view doc" hidden>
+  <p class="eyebrow" data-i18n="legal_eyebrow">Legal</p>
+  <h2 class="view-title" data-i18n="terms_title">Terms and conditions</h2>
+  <p class="meta" data-i18n="legal_note">Placeholder text. Replace this with your final wording before publishing.</p>
+  <p data-i18n="terms_p">This tool is provided for analysis and demonstration. It proves whether a data file has changed since it was sealed. It does not prove that the original collection was authentic, and it is not certified for legal use.</p>
+</section>
+
+<!-- PRIVACY (placeholder wording, replace before publishing) -->
+<section id="view-privacy" class="view doc" hidden>
+  <p class="eyebrow" data-i18n="legal_eyebrow">Legal</p>
+  <h2 class="view-title" data-i18n="priv_title">Privacy policy</h2>
+  <p class="meta" data-i18n="legal_note">Placeholder text. Replace this with your final wording before publishing.</p>
+  <p data-i18n="priv_p">The demo dataset is public network-traffic data with no personal identifiers. Account email addresses are stored by the sign-in provider. The server keeps verification logs and a chain of custody for each uploaded dataset, which record the account email, the action and the time. The final wording will state exactly what is stored and for how long.</p>
+</section>
+
+<script src="/app.js"></script>
 </body>
 </html>

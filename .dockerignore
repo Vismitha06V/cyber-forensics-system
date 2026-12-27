@@ -1,0 +1,13 @@
+.git
+venv
+**/__pycache__
+data/kaggle_downloads
+data/models/*.evbundle
+tests
+loadtest
+docs
+.github
+.env
+data/datasets
+demo
+logs
