@@ -1,47 +1,15 @@
-from fastapi import FastAPI
+"""Entry point. Run locally with: uvicorn api:app --port 8000
 
-from backend.blockchain.verifier import seal_evidence, verify_csv
-from backend.timeline.timeline_builder import build_timeline, summary
+The app itself is built in backend/web/app.py.
+Settings such as SUPABASE_URL come from the environment, or from a local .env file
+in this folder (never committed; see .env.example).
+"""
+from pathlib import Path
 
-CSV_PATH = "data/models/analyzed_evidence.csv"
+from dotenv import load_dotenv
 
-app = FastAPI(title="Cyber Forensics Evidence Integrity System")
-from fastapi.middleware.cors import CORSMiddleware
+load_dotenv(Path(__file__).resolve().parent / ".env")  # does not override variables already set
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+from backend.web.app import create_app  # noqa: E402
 
-# Seal the evidence once at startup so every request checks against the same chain
-chain = seal_evidence(CSV_PATH)
-
-
-@app.get("/")
-def root():
-    return {"status": "running", "blocks": len(chain.blocks)}
-
-
-@app.get("/timeline")
-def get_timeline(limit: int = 100):
-    timeline = build_timeline(CSV_PATH)
-    return {
-        "summary": summary(timeline),
-        "events": timeline[:limit],
-    }
-
-
-@app.get("/verify")
-def verify(path: str = CSV_PATH):
-    """Check a CSV against the sealed chain. Pass ?path=data/models/tampered_evidence.csv to test tampering."""
-    return verify_csv(chain, path)
-from fastapi.middleware.cors import CORSMiddleware
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app = create_app()

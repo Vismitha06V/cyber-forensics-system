@@ -115,3 +115,31 @@ Run these from the project root, in order.
    - http://127.0.0.1:8000/docs (interactive API page)
 
 Kaggle requires an API token in `~/.kaggle/kaggle.json` (or `C:\Users\<you>\.kaggle\kaggle.json` on Windows).
+
+## Website
+
+The app is one web service: the API and the page are served together.
+
+**Run locally**
+
+1. Install the pinned packages: `pip install -r backend/requirements.txt` (Python 3.11).
+2. Copy `.env.example` to `.env` and fill in your Supabase project URL and publishable key. Never commit `.env`.
+3. Start the server: `uvicorn api:app --port 8000`, then open http://127.0.0.1:8000.
+
+**Accounts.** Sign-in, registration and password change use Supabase Auth. The session token lives in an HttpOnly, SameSite=Strict cookie, never in page scripts. Sessions last 8 hours. In the Supabase dashboard, set the JWT expiry to 28800 seconds so the token lasts as long as the session.
+
+**Roles.** New accounts are `viewer` (timeline only). Set `app_metadata.role` to `investigator` in Supabase to allow integrity checks.
+
+**Tests**
+
+- `python -m pytest -q`: unit, API, auth and security tests (runs in CI on every push).
+- `python tests/e2e/run_e2e.py`: drives the page in Google Chrome (needs Chrome and `pip install playwright`).
+- `python loadtest/run_server.py`, then `locust -f loadtest/locustfile.py --headless -u 250 -r 50 -t 60s --host http://127.0.0.1:8000`: load test with fake accounts. Never run `run_server.py` on a public host.
+
+**Deploy.** `docker build -t evidence-integrity .` then run it with the environment variables from `.env.example`. Set `COOKIE_SECURE=1` once the site is served over HTTPS. The sealed sample (`data/models/analyzed_evidence.csv`) must be provided at deploy time; it is not in the repository.
+
+**Limits to know**
+
+- Rate limits are kept in each server process. With several workers, each worker counts separately.
+- A signed-in session that is revoked elsewhere can stay valid for up to 60 seconds on the server.
+- Sign-in attempts are limited to 5 per IP every 15 minutes, which can affect people sharing one internet address.
